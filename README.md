@@ -6,9 +6,8 @@
 > **scans recent Gmail (read-only) and shows one row per application with its
 > latest status and any stated deadline**.
 
-> **Status:** planning. The docs below describe the first version; the app code
-> is not written yet. See [SPEC.md](SPEC.md) for the full plan and
-> [AGENTS.md](AGENTS.md) for the rules the coding agent follows.
+See [SPEC.md](SPEC.md) for the full plan and [AGENTS.md](AGENTS.md) for the
+rules the coding agent follows.
 
 ## What it does
 
@@ -16,14 +15,37 @@
    No Google account needed.
 2. **Connect Gmail** signs in with Google using read-only access
    (`gmail.readonly`).
-3. **Scan inbox** looks at recent recruiting emails and builds the table:
+3. **Scan inbox** looks at recent recruiting emails and builds the table.
+
+## Example
+
+One of the demo emails (input):
+
+```text
+From:    Northwind Analytics via HackerRank <invites@hackerrank.example.com>
+Subject: Northwind Analytics has invited you to a HackerRank test
+Date:    Nov 18, 2026
+
+Northwind Analytics has invited you to complete a coding assessment for the
+Data Engineering Intern role. ... Please complete it by December 12, 2026.
+```
+
+An earlier email confirmed the application for the same role, so both land in
+one row. Clicking **Try demo** shows this table (output):
 
 | Company | Role | Status | Deadline | Source emails |
 | --- | --- | --- | --- | --- |
+| Harborview Health | *(unclear)* | **Needs Review**: coding assessment invite; role not stated. Possible match: Data Analyst Intern | Dec 5, 2026 *(from email date)* | 1 |
+| Juniper Bank | Quantitative Analyst Intern | Online Assessment requested | Dec 8, 2026 | 1 |
 | Northwind Analytics | Data Engineering Intern | Coding Assessment requested | Dec 12, 2026 | 2 |
-| Bluefin Robotics | Software Engineering Intern | HireVue requested | — | 1 |
-| Harborview Health | *(unclear)* | **Needs Review** | Dec 10, 2026 | 1 |
+| Bluefin Robotics | Software Engineering Intern | HireVue requested | — | 2 |
 | Cobalt Labs | Data Science Intern | Applied | — | 1 |
+| Cobalt Labs | Machine Learning Intern | Applied | — | 1 |
+| Harborview Health | Data Analyst Intern | Applied | — | 1 |
+
+The two non-recruiting demo emails (a housing notice and a career-fair
+newsletter) are ignored. Each row's **Source emails** cell expands to show the
+emails behind it, so you can check the app's work.
 
 The tracker only reports what the emails say. "Coding Assessment requested"
 means an invite arrived; the app does not know whether you finished it.
@@ -48,7 +70,7 @@ means an invite arrived; the app does not know whether you finished it.
 - For **Connect Gmail** only: a Google Cloud project with an OAuth client
   (setup steps below). **Try demo** needs none of this.
 
-## Run it (planned commands)
+## Run it
 
 ### Without a container
 
@@ -60,6 +82,8 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m inbox_tracker            # then open http://localhost:5000
 ```
+
+Press **Ctrl+C** to stop. On Windows, use `python` instead of `python3`.
 
 ### With a container
 
@@ -77,11 +101,16 @@ podman run --rm -p 5000:5000 \
   inbox-tracker
 ```
 
+Add `--env-file .env` to pass your settings into the container.
+
 ### Run the tests
 
 ```bash
-pytest
+pytest        # inside the activated .venv
 ```
+
+The tests use fictional emails and fake Gmail responses; they never contact
+Google.
 
 ## Settings
 
@@ -93,10 +122,13 @@ Copy `.env.example` to `.env` and edit if needed. `.env` is never committed.
 | `SCAN_DAYS` | `30` | How many days back **Scan inbox** looks |
 | `MAX_MESSAGES` | `100` | Most emails read per scan |
 | `PORT` | `5000` | Port the web page runs on |
+| `HOST` | `127.0.0.1` (`0.0.0.0` in the container) | Address the server listens on |
 | `FLASK_SECRET_KEY` | random each start | Signs the browser session |
 
-If `GOOGLE_CLIENT_SECRETS` is missing, the page still works in demo mode and
-**Connect Gmail** explains how to set it up instead of crashing.
+If the client file is missing, the page still works in demo mode and
+**Connect Gmail** explains how to set it up instead of crashing. A setting that
+isn't a number (for example `SCAN_DAYS=abc`) prints a warning and falls back to
+its default.
 
 ## Set up Gmail access (only for your own inbox)
 
@@ -110,10 +142,14 @@ If `GOOGLE_CLIENT_SECRETS` is missing, the page still works in demo mode and
    redirect URI `http://localhost:5000/oauth2callback`.
 5. Download the JSON file and save it as `credentials/client_secret.json`.
    The `credentials/` folder is in `.gitignore`.
+6. Start the app, open **http://localhost:5000** (use `localhost`, not
+   `127.0.0.1`, so it matches the redirect URI), click **Connect Gmail**, then
+   **Scan inbox**.
 
 Because the app is in Testing mode, Google only lets the listed test users sign
-in, and a sign-in lasts at most 7 days. The app keeps your sign-in in memory
-only, so you reconnect after restarting it.
+in, and a sign-in lasts at most 7 days. The app asks for short-lived access
+only and keeps it in memory, so you reconnect after about an hour or after
+restarting the app.
 
 ## Privacy
 

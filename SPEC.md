@@ -74,13 +74,16 @@ where the emails come from.
 - Sign-in cancelled, expired, or revoked → message and a reconnect button.
 - **Scan inbox** before connecting → asks you to connect first.
 - Gmail API error or no network → message; the previous table stays.
-- An email with no readable text, odd encoding, or no date → skipped and
-  counted ("3 emails could not be read").
+- An email with no readable text or odd encoding → skipped and counted
+  ("3 emails could not be read"). An email with no `Date` header uses the time
+  Gmail received it.
+- Bad settings (`SCAN_DAYS=abc`) → warning and the default value.
 - Zero recruiting emails found → "No recruiting emails in the last 30 days."
 
 ## Not in the MVP
 
-- Rejections, interview scheduling, offers
+- Rejections, interview scheduling, offers (rejection emails are ignored, so
+  the row keeps its last status)
 - Marking an assessment as completed, notes, or editing rows
 - Saving results between runs (no database, no files)
 - Automatic or scheduled scans
@@ -101,11 +104,12 @@ Click **Try demo**, or set up Gmail access (README) and click
 
 ## Design
 
-### Planned layout
+### Layout
 
 ```
 inbox_tracker/
   __main__.py        starts Flask
+  config.py          settings from environment variables and .env
   app.py             routes: /, /demo, /connect, /oauth2callback, /scan, /disconnect
   models.py          Email, Event, Row dataclasses
   classify.py        Email -> Event (type, company, role, deadline)
@@ -137,7 +141,8 @@ exactly the logic Gmail scans use.
 
 - Scope: `https://www.googleapis.com/auth/gmail.readonly` only.
 - OAuth: Google's web-server flow with redirect
-  `http://localhost:5000/oauth2callback`. The PKCE code verifier and `state`
+  `http://localhost:5000/oauth2callback` and `access_type=online` (no
+  long-lived refresh token). The PKCE code verifier and `state`
   are kept in the Flask session between `/connect` and the callback.
   `OAUTHLIB_INSECURE_TRANSPORT` is allowed only when the host is `localhost`.
 - Search: `messages.list` with a query that narrows to likely recruiting mail,
