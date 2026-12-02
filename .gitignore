@@ -1,0 +1,35 @@
+# Secrets and private data: never commit
+.env
+.env.*
+!.env.example
+credentials/
+client_secret*.json
+token*.json
+*.pickle
+*.eml
+*.mbox
+exports/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+
+# Tests and tools
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node (in case a tool adds it)
+node_modules/
