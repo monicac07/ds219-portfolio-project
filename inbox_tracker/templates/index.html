@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Internship Inbox Tracker</title>
+  <style>
+    :root { --ink: #1d2430; --muted: #5b6575; --line: #dfe3ea; --accent: #2457c5; --warn: #9a5b00; --warn-bg: #fff6e5; --err-bg: #fdecec; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f7f8fa; }
+    main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 4px; font-size: 26px; }
+    .sub { margin: 0 0 24px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+    .actions form { margin: 0; }
+    button, .button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+    button.secondary, .button.secondary { background: #fff; color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .connected { color: #1b7a3d; font-weight: 600; }
+    .flash { padding: 10px 14px; border-radius: 6px; margin: 0 0 10px; background: #e9f0ff; }
+    .flash.error { background: var(--err-bg); }
+    .source { color: var(--muted); margin: 18px 0 8px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #eef1f5; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+    tr.review td { background: var(--warn-bg); }
+    .status-review { color: var(--warn); font-weight: 600; }
+    .note, .derived { display: block; color: var(--muted); font-size: 13px; }
+    .unclear { color: var(--muted); font-style: italic; }
+    details summary { cursor: pointer; color: var(--accent); }
+    details ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Internship Inbox Tracker</h1>
+  <p class="sub">Applications, coding assessments, and HireVue invites from your email, one row per role.</p>
+
+  <div class="actions">
+    <form method="post" action="{{ url_for('demo') }}"><button class="secondary">Try demo</button></form>
+    {% if connected %}
+      <form method="post" action="{{ url_for('scan') }}"><button>Scan inbox</button></form>
+      <span class="connected">Gmail connected (read-only)</span>
+      <form method="post" action="{{ url_for('disconnect') }}"><button class="secondary">Disconnect</button></form>
+    {% else %}
+      <a class="button" href="{{ url_for('connect') }}">Connect Gmail</a>
+      <form method="post" action="{{ url_for('scan') }}"><button disabled title="Connect Gmail first">Scan inbox</button></form>
+    {% endif %}
+  </div>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}">{{ message }}</p>
+  {% endfor %}
+
+  {% if rows %}
+    <p class="source">Source: {{ source }}</p>
+    <table>
+      <thead>
+        <tr><th>Company</th><th>Role</th><th>Status</th><th>Deadline</th><th>Source emails</th></tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr class="{{ 'review' if row.needs_review }}">
+          <td>{% if row.company.startswith('(') %}<span class="unclear">{{ row.company }}</span>{% else %}{{ row.company }}{% endif %}</td>
+          <td>{% if row.role.startswith('(') %}<span class="unclear">{{ row.role }}</span>{% else %}{{ row.role }}{% endif %}</td>
+          <td>
+            <span class="{{ 'status-review' if row.needs_review }}">{{ row.status }}</span>
+            {% if row.note %}<span class="note">{{ row.note }}</span>{% endif %}
+          </td>
+          <td>
+            {% if row.deadline %}
+              {{ row.deadline | nice_date }}
+              {% if row.deadline_from_email_date %}<span class="derived">(from email date)</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <details>
+              <summary>{{ row.emails | length }} email{{ 's' if row.emails | length != 1 }}</summary>
+              <ul>
+              {% for email in row.emails %}
+                <li>
+                  {% if email.link %}<a href="{{ email.link }}" target="_blank" rel="noopener">{{ email.subject or '(no subject)' }}</a>{% else %}{{ email.subject or '(no subject)' }}{% endif %}
+                  {% if email.date %}· {{ email.date.date() | nice_date }}{% endif %}
+                </li>
+              {% endfor %}
+              </ul>
+            </details>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% elif not source %}
+    <p class="empty">Click <strong>Try demo</strong> to see sample results, or connect Gmail and scan your inbox.</p>
+  {% endif %}
+
+  <footer>
+    "Requested" means an invite arrived; check whether you completed it.
+    Deadlines appear only when an email states one.
+  </footer>
+</main>
+</body>
+</html>

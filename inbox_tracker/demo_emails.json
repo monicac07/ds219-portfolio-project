@@ -1,0 +1,79 @@
+[
+  {
+    "id": "demo-01",
+    "from": "Northwind Analytics Recruiting <recruiting@northwind.example.com>",
+    "subject": "Thank you for applying to Northwind Analytics",
+    "date": "2026-11-10T09:15:00-05:00",
+    "body": "Hi Jordan,\n\nThank you for applying to Northwind Analytics! We received your application for the Data Engineering Intern position (Summer 2027). Our team will review it and reach out about next steps.\n\nNorthwind Analytics Talent Team"
+  },
+  {
+    "id": "demo-02",
+    "from": "Northwind Analytics via HackerRank <invites@hackerrank.example.com>",
+    "subject": "Northwind Analytics has invited you to a HackerRank test",
+    "date": "2026-11-18T14:02:00-05:00",
+    "body": "Hi Jordan,\n\nNorthwind Analytics has invited you to complete a coding assessment for the Data Engineering Intern role.\n\nThe test takes about 90 minutes. Please complete it by December 12, 2026 at 11:59 PM ET.\n\nStart test: https://hackerrank.example.com/test/abc123"
+  },
+  {
+    "id": "demo-03",
+    "from": "Bluefin Robotics Careers <careers@bluefin.example.com>",
+    "subject": "Application received: Software Engineering Intern",
+    "date": "2026-11-12T11:30:00-05:00",
+    "body": "Hello,\n\nThanks for applying to Bluefin Robotics. Your application for the Software Engineering Intern role has been received.\n\nBluefin Robotics University Recruiting"
+  },
+  {
+    "id": "demo-04",
+    "from": "Bluefin Robotics <no-reply@hirevue.example.com>",
+    "subject": "Bluefin Robotics: your HireVue interview invitation",
+    "date": "2026-11-20T08:45:00-05:00",
+    "body": "Hello,\n\nBluefin Robotics would like to invite you to a recorded HireVue interview for the Software Engineering Intern position. You can complete it on any device at a time that works for you.\n\nBegin interview: https://hirevue.example.com/i/xyz789"
+  },
+  {
+    "id": "demo-05",
+    "from": "Harborview Health Talent <talent@harborview.example.com>",
+    "subject": "Thank you for your application",
+    "date": "2026-11-14T16:10:00-05:00",
+    "body": "Dear candidate,\n\nThank you for applying to Harborview Health. We have received your application for the Data Analyst Intern position and will be in touch.\n\nHarborview Health Talent Acquisition"
+  },
+  {
+    "id": "demo-06",
+    "from": "CodeSignal <no-reply@codesignal.example.com>",
+    "subject": "Your coding assessment invitation",
+    "date": "2026-11-28T10:00:00-05:00",
+    "body": "Hi there,\n\nOn behalf of Harborview Health, you are invited to take a coding assessment as part of our internship program.\n\nPlease complete it within 7 days of receiving this email.\n\nStart: https://codesignal.example.com/start/q1w2e3"
+  },
+  {
+    "id": "demo-07",
+    "from": "Cobalt Labs <jobs@cobaltlabs.example.com>",
+    "subject": "We received your application",
+    "date": "2026-11-25T13:20:00-05:00",
+    "body": "Hi Jordan,\n\nThank you for applying to Cobalt Labs. This email confirms we received your application for the Data Science Intern role.\n\nCobalt Labs Recruiting"
+  },
+  {
+    "id": "demo-08",
+    "from": "Cobalt Labs <jobs@cobaltlabs.example.com>",
+    "subject": "We received your application",
+    "date": "2026-11-26T09:05:00-05:00",
+    "body": "Hi Jordan,\n\nThank you for applying to Cobalt Labs. This email confirms we received your application for the Machine Learning Intern role.\n\nCobalt Labs Recruiting"
+  },
+  {
+    "id": "demo-09",
+    "from": "Juniper Bank Early Careers <earlycareers@juniperbank.example.com>",
+    "subject": "Next step: online assessment for Quantitative Analyst Intern",
+    "date": "2026-11-30T12:00:00-05:00",
+    "body": "Dear Jordan,\n\nThank you for your interest in the Quantitative Analyst Intern position at Juniper Bank. The next step is a short online assessment.\n\nDeadline: Dec 8, 2026.\n\nOpen assessment: https://assess.example.com/juniper/77"
+  },
+  {
+    "id": "demo-10",
+    "from": "Campus Housing <housing@university.example.edu>",
+    "subject": "Spring housing application now open",
+    "date": "2026-11-29T09:00:00-05:00",
+    "body": "The spring housing application is now open. Submit your preferences by December 15."
+  },
+  {
+    "id": "demo-11",
+    "from": "Career Center <careers@university.example.edu>",
+    "subject": "This week: internship fair and resume reviews",
+    "date": "2026-11-30T08:00:00-05:00",
+    "body": "Stop by the internship fair on Thursday. Dozens of employers are hiring for summer internships."
+  }
+]
