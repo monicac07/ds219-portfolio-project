@@ -4,7 +4,7 @@ Pure functions only: no network, Flask, or Google imports.
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .models import APPLIED, INVITE_NAMES, NEEDS_REVIEW, STATUS_LABELS, Event, Row
 
@@ -28,7 +28,11 @@ def normalize(text: str) -> str:
 
 def _sort_time(event: Event) -> datetime:
     sent = event.email.date
-    return sent.replace(tzinfo=None) if sent else datetime.min
+    if sent is None:
+        return datetime.min
+    if sent.tzinfo:  # compare everything in UTC
+        sent = sent.astimezone(timezone.utc).replace(tzinfo=None)
+    return sent
 
 
 def merge(events: list[Event]) -> list[Row]:
