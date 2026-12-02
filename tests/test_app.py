@@ -1,0 +1,110 @@
+from datetime import datetime
+
+import pytest
+
+from inbox_tracker import gmail_source
+from inbox_tracker.app import create_app
+from inbox_tracker.config import Settings
+from inbox_tracker.models import Email
+
+
+@pytest.fixture
+def client(tmp_path):
+    settings = Settings(
+        client_secrets=str(tmp_path / "missing.json"),
+        scan_days=30,
+        max_messages=10,
+        host="127.0.0.1",
+        port=5000,
+        secret_key="test",
+    )
+    app = create_app(settings)
+    app.config["TESTING"] = True
+    return app.test_client()
+
+
+def page(client):
+    return client.get("/").get_data(as_text=True)
+
+
+def test_home_page_loads(client):
+    html = page(client)
+    assert "Try demo" in html and "Connect Gmail" in html
+
+
+def test_try_demo_fills_table(client):
+    client.post("/demo")
+    html = page(client)
+    assert "Northwind Analytics" in html
+    assert "Coding Assessment requested" in html
+    assert "Needs Review" in html
+    assert "Dec 12, 2026" in html
+    assert "(from email date)" in html
+    assert "Spring housing" not in html  # non-recruiting email ignored
+
+
+def test_scan_before_connecting_explains(client):
+    client.post("/scan")
+    assert "Connect Gmail first" in page(client)
+
+
+def test_connect_without_client_file_shows_setup_help(client):
+    response = client.get("/connect")
+    assert response.status_code == 302
+    assert "Gmail isn&#39;t set up yet" in page(client)
+
+
+def test_cancelled_sign_in(client):
+    client.get("/oauth2callback?error=access_denied")
+    assert "sign-in was cancelled" in page(client)
+
+
+def test_callback_with_wrong_state_is_rejected(client):
+    client.get("/oauth2callback?state=forged&code=abc")
+    assert "expired" in page(client)
+
+
+def test_scan_uses_same_logic_and_handles_errors(client, monkeypatch):
+    from google.auth.exceptions import RefreshError
+
+    email = Email(
+        id="g1", sender="Acme <a@example.com>", subject="Thank you for applying",
+        date=datetime(2026, 11, 10),
+        body="Thank you for applying to Acme Data for the Data Intern role.",
+    )
+    monkeypatch.setattr(gmail_source, "build_service", lambda creds: object())
+
+    client.get("/")
+    _set_creds(client, "fake-creds")
+
+    monkeypatch.setattr(gmail_source, "fetch_emails", lambda *a: ([email], 2))
+    client.post("/scan")
+    html = page(client)
+    assert "Acme Data" in html and "Applied" in html
+    assert "2 emails could not be read" in html
+
+    def expired(*args):
+        raise RefreshError("expired")
+
+    monkeypatch.setattr(gmail_source, "fetch_emails", expired)
+    client.post("/scan")
+    html = page(client)
+    assert "sign-in expired" in html
+    assert "Acme Data" in html  # previous table kept
+    assert "Connect Gmail" in html  # disconnected
+
+
+def test_scan_with_no_results(client, monkeypatch):
+    monkeypatch.setattr(gmail_source, "build_service", lambda creds: object())
+    monkeypatch.setattr(gmail_source, "fetch_emails", lambda *a: ([], 0))
+    client.get("/")
+    _set_creds(client, "fake-creds")
+    client.post("/scan")
+    assert "No recruiting emails found in the last 30 days" in page(client)
+
+
+def _set_creds(client, creds):
+    """Mark this browser session as signed in (test only)."""
+    with client.session_transaction() as sess:
+        sid = sess["sid"]
+    client.application.extensions["inbox_store"][sid]["creds"] = creds
