@@ -84,7 +84,7 @@ where the emails come from.
   ("3 emails could not be read"). An email with no `Date` header uses the time
   Gmail received it.
 - Bad settings (`SCAN_DAYS=abc`) → warning and the default value.
-- Zero recruiting emails found → "No recruiting emails in the last 30 days."
+- Zero recruiting emails found → "No recruiting emails in the last 120 days."
 
 ## Not in the MVP
 
