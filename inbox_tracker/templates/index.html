@@ -122,7 +122,7 @@
     <div class="actions">
       <form method="post" action="{{ url_for('demo') }}"><button class="btn quiet">Try demo</button></form>
       {% if connected %}
-        <span class="linked">Gmail connected, read-only</span>
+        <span class="linked">{% if account %}{{ account }}{% else %}Gmail connected{% endif %}, read-only</span>
         <form method="post" action="{{ url_for('scan') }}"><button class="btn">Scan inbox</button></form>
         <form method="post" action="{{ url_for('disconnect') }}"><button class="btn quiet">Disconnect</button></form>
       {% else %}
