@@ -80,7 +80,7 @@ def test_demo_table_matches_expected():
     assert table == [
         ("Harborview Health", "(unclear)", NEEDS_REVIEW, date(2026, 12, 5), 1),
         ("Juniper Bank", "Quantitative Analyst Intern", "Online Assessment requested", date(2026, 12, 8), 1),
-        ("Northwind Analytics", "Data Engineering Intern", "Coding Assessment requested", date(2026, 12, 12), 2),
+        ("Northwind Analytics", "Data Engineering Intern", "Coding Assessment requested", date(2026, 12, 12), 3),
         ("Bluefin Robotics", "Software Engineering Intern", "HireVue requested", None, 2),
         ("Cobalt Labs", "Data Science Intern", "Applied", None, 1),
         ("Cobalt Labs", "Machine Learning Intern", "Applied", None, 1),
@@ -119,3 +119,47 @@ def test_completion_email_with_role_updates_the_row():
         event(COMPLETED, "Acme", "Data Intern", 20),
     ])
     assert rows[0].status == "Assessment completed"
+
+
+# --- Reminders (tester feedback: duplicate rows from reminder emails) -----
+
+
+def reminder(kind, company, day, subject="Reminder: complete your assessment"):
+    email = Email(id=f"rem-{day}", sender="x", subject=subject, date=datetime(2026, 11, day), body="")
+    return Event(kind, company, None, None, False, email)
+
+
+def test_reminder_joins_the_one_application_at_that_stage():
+    rows = merge([
+        event(APPLIED, "Acme", "Data Intern", 1),
+        event(CODING, "Acme", "Data Intern", 5, date(2026, 12, 1)),
+        reminder(CODING, "Acme", 9),
+    ])
+    assert len(rows) == 1
+    assert rows[0].status == "Coding Assessment requested"
+    assert len(rows[0].emails) == 3
+
+
+def test_reminder_stays_needs_review_when_two_applications_match():
+    rows = merge([
+        event(CODING, "Acme", "Data Intern", 5),
+        event(CODING, "Acme", "ML Intern", 6),
+        reminder(CODING, "Acme", 9),
+    ])
+    assert [r.status for r in rows].count(NEEDS_REVIEW) == 1
+
+
+def test_reminder_for_a_stage_not_yet_seen_needs_review():
+    rows = merge([
+        event(APPLIED, "Acme", "Data Intern", 1),
+        reminder(HIREVUE, "Acme", 9, "Reminder: your HireVue interview"),
+    ])
+    assert rows[0].status == NEEDS_REVIEW
+
+
+def test_new_invite_without_role_is_not_treated_as_reminder():
+    rows = merge([
+        event(CODING, "Acme", "Data Intern", 5),
+        reminder(CODING, "Acme", 9, subject="Complete your coding assessment"),
+    ])
+    assert len(rows) == 2  # not a reminder, so it isn't attached

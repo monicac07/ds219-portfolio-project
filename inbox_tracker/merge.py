@@ -15,6 +15,17 @@ _DROP_WORDS = {
 }
 UNCLEAR = "(unclear)"
 
+REMINDER_SIGNS = (
+    "reminder", "don't forget", "do not forget", "expires soon", "expiring soon",
+    "last chance", "haven't completed", "have not completed", "still waiting",
+    "friendly nudge",
+)
+
+
+def is_reminder(event: Event) -> bool:
+    text = f"{event.email.subject}\n{event.email.body}".lower()
+    return any(sign in text for sign in REMINDER_SIGNS)
+
 
 def normalize(text: str) -> str:
     """'Northwind Analytics, Inc.' and 'northwind analytics' -> same key."""
@@ -43,8 +54,19 @@ def fill_known_companies(events: list[Event]) -> list[Event]:
     known = sorted({e.company for e in events if e.company}, key=len, reverse=True)
     filled = []
     for event in events:
+        text = f"{event.email.subject}\n{event.email.body}"
+        if event.company:
+            # "Northwind" parsed, but the email also says "Northwind Analytics",
+            # which another email established: use the full name.
+            for name in known:
+                if (
+                    name != event.company
+                    and name.lower().startswith(event.company.lower() + " ")
+                    and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text)
+                ):
+                    event = replace(event, company=name)
+                    break
         if not event.company:
-            text = f"{event.email.subject}\n{event.email.body}"
             for name in known:
                 if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
                     role = event.role
@@ -68,6 +90,24 @@ def merge(events: list[Event]) -> list[Row]:
             known_roles.setdefault(company_key, set()).add(event.role)
 
         clear = event.company and (event.role or event.kind == APPLIED)
+
+        if not clear and event.company and event.kind != APPLIED and is_reminder(event):
+            # A reminder repeats an invite; it is not a new application. If
+            # exactly one application at this company is already at that
+            # stage, the reminder belongs to it. Otherwise fall through to
+            # Needs Review rather than guess.
+            stage = STATUS_LABELS[event.kind]
+            matches = [
+                r for k, r in rows.items()
+                if k[0] == "ok" and k[1] == company_key and r.status == stage
+            ]
+            if len(matches) == 1:
+                matches[0].emails.append(event.email)
+                if event.deadline:
+                    matches[0].deadline = event.deadline
+                    matches[0].deadline_from_email_date = event.deadline_from_email_date
+                continue
+
         if clear:
             key = ("ok", company_key, normalize(event.role or ""))
         else:

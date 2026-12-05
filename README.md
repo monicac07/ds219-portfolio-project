@@ -30,8 +30,8 @@ Northwind Analytics has invited you to complete a coding assessment for the
 Data Engineering Intern role. ... Please complete it by December 12, 2026.
 ```
 
-An earlier email confirmed the application for the same role, so both land in
-one row. Clicking **Try demo** shows this (output):
+An earlier email confirmed the application for the same role, and a later
+HackerRank reminder repeats the invite, so all three land in one row. Clicking **Try demo** shows this (output):
 
 ![Demo results: one email to check, then six applications with their stage and deadline](docs/demo-screenshot.png)
 
@@ -41,7 +41,7 @@ The same table as text ("days left" depends on today's date):
 | --- | --- | --- | --- | --- |
 | Harborview Health | *(unclear)* | **Needs Review**: coding assessment invite; role not stated. Possible match: Data Analyst Intern | Dec 5, 2026 *(from email date)* | 1 |
 | Juniper Bank | Quantitative Analyst Intern | Online Assessment requested | Dec 8, 2026 | 1 |
-| Northwind Analytics | Data Engineering Intern | Coding Assessment requested | Dec 12, 2026 | 2 |
+| Northwind Analytics | Data Engineering Intern | Coding Assessment requested | Dec 12, 2026 | 3 |
 | Bluefin Robotics | Software Engineering Intern | HireVue requested | — | 2 |
 | Cobalt Labs | Data Science Intern | Applied | — | 1 |
 | Cobalt Labs | Machine Learning Intern | Applied | — | 1 |

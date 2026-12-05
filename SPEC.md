@@ -72,6 +72,11 @@ where the emails come from.
    company that another email established (for example a reminder that says
    "the Northwind coding assessment"), it is grouped under that company. All
    reminders for one company land in one row instead of one row each.
+6. A reminder that names the company but not the role ("Reminder: complete
+   your coding assessment") joins the application at that company that is
+   already at that stage, if there is exactly one. With zero or several
+   possible matches it stays `Needs Review`. (From tester feedback about
+   duplicate rows.)
 
 ### Errors it handles without crashing
 

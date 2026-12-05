@@ -14,6 +14,13 @@
     "body": "Hi Jordan,\n\nNorthwind Analytics has invited you to complete a coding assessment for the Data Engineering Intern role.\n\nThe test takes about 90 minutes. Please complete it by December 12, 2026 at 11:59 PM ET.\n\nStart test: https://hackerrank.example.com/test/abc123"
   },
   {
+    "id": "demo-02b",
+    "from": "HackerRank <invites@hackerrank.example.com>",
+    "subject": "Reminder: your Northwind Analytics coding test expires soon",
+    "date": "2026-11-25T09:00:00-05:00",
+    "body": "Hi Jordan,\n\nThis is a friendly reminder to finish the coding assessment from Northwind Analytics. Your test link expires on December 12, 2026.\n\nStart test: https://hackerrank.example.com/test/abc123"
+  },
+  {
     "id": "demo-03",
     "from": "Bluefin Robotics Careers <careers@bluefin.example.com>",
     "subject": "Application received: Software Engineering Intern",
