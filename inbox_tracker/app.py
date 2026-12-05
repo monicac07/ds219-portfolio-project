@@ -2,6 +2,7 @@
 
 import os
 import secrets
+from datetime import date
 from pathlib import Path
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
@@ -47,14 +48,29 @@ def create_app(settings: Settings | None = None) -> Flask:
     def nice_date(value):
         return f"{value:%b} {value.day}, {value.year}" if value else ""
 
+    @app.template_filter("days_left")
+    def days_left(value):
+        if not value:
+            return ""
+        days = (value - date.today()).days
+        if days < 0:
+            return "passed"
+        if days == 0:
+            return "due today"
+        return "1 day left" if days == 1 else f"{days} days left"
+
     @app.get("/")
     def index():
         st = state()
+        rows = st["rows"]
         return render_template(
             "index.html",
-            rows=st["rows"],
+            review_rows=[r for r in rows if r.needs_review],
+            tracked_rows=[r for r in rows if not r.needs_review],
+            rows=rows,
             source=st["source"],
             connected=st["creds"] is not None,
+            today=date.today(),
             settings=settings,
         )
 
