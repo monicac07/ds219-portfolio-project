@@ -126,3 +126,62 @@ def test_date_without_deadline_word_is_not_a_deadline():
 def test_no_date_and_no_year_means_no_deadline():
     deadline, _ = find_deadline(make("x", "Complete by Dec 4.", sent=None))
     assert deadline is None
+
+
+# --- Patterns seen in a real inbox (rewritten with a made-up company) -----
+
+from inbox_tracker.models import COMPLETED  # noqa: E402
+
+CODESIGNAL = "CodeSignal <no-reply@codesignal.example.com>"
+
+
+def test_company_from_the_company_coding_assessment():
+    event = classify(make(
+        "[Reminder] Action Required: Complete the Northwind coding assessment",
+        "Your assessment link is below.", sender=CODESIGNAL,
+    ))
+    assert event.kind == CODING and event.company == "Northwind"
+
+
+def test_company_from_your_company_assessment_expires():
+    event = classify(make(
+        "Final Reminder: Your Northwind coding assessment expires soon!",
+        "Don't miss the deadline.", sender=CODESIGNAL,
+    ))
+    assert event.company == "Northwind"
+
+
+def test_company_and_role_from_your_company_role_application():
+    event = classify(make(
+        "Quick update on your Northwind Software Engineering Intern application",
+        "Please complete the coding assessment on CodeSignal.",
+    ))
+    assert event.company == "Northwind"
+    assert event.role == "Software Engineering Intern"
+
+
+def test_password_reset_is_not_an_invite():
+    assert classify(make("Reset password link", "Click to reset your password.", sender=CODESIGNAL)) is None
+
+
+def test_completed_assessment_is_its_own_status():
+    event = classify(make(
+        "Assessment completed: General Coding Assessment",
+        "You have completed the General Coding Assessment.", sender=CODESIGNAL,
+    ))
+    assert event.kind == COMPLETED
+
+
+def test_job_id_is_removed_from_role():
+    event = classify(make(
+        "Application received",
+        "Thank you for applying to Northwind. Role: R-2630029 Summer 2027 Software Engineering Intern",
+    ))
+    assert "2630029" not in event.role
+    assert event.role.endswith("Software Engineering Intern")
+
+
+def test_company_name_alone_does_not_start_with_a_job_word():
+    # "your Data Analyst Intern application" must not make "Data" a company.
+    event = classify(make("Thanks", "Thank you for your Data Analyst Intern application."))
+    assert event is None or event.company != "Data"

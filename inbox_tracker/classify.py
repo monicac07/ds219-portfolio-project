@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 from dateutil import parser as dateparser
 
-from .models import APPLIED, CODING, HIREVUE, ONLINE, Email, Event
+from .models import APPLIED, CODING, COMPLETED, HIREVUE, ONLINE, Email, Event
 
 # --- What kind of email is it? -------------------------------------------
 
@@ -23,6 +23,33 @@ REJECTION_SIGNS = (
     "decided to move forward with other",
     "pursue other candidates",
     "position has been filled",
+)
+# Platform account emails (password resets, sign-in codes) are not invites.
+ACCOUNT_SIGNS = (
+    "reset your password",
+    "password reset",
+    "reset password",
+    "verify your email",
+    "confirm your email",
+    "verification code",
+    "sign-in code",
+    "login code",
+    "activate your account",
+    "account has been created",
+)
+# The email itself says the assessment was finished.
+COMPLETED_SIGNS = (
+    "assessment completed",
+    "assessment complete",
+    "completed the assessment",
+    "completed your assessment",
+    "you have completed",
+    "you've completed",
+    "thank you for completing",
+    "thanks for completing",
+    "assessment has been submitted",
+    "successfully submitted your assessment",
+    "successfully completed",
 )
 HIREVUE_SIGNS = ("hirevue",)
 CODING_SIGNS = (
@@ -65,10 +92,17 @@ APPLIED_SIGNS = (
 
 
 def email_kind(email: Email) -> str | None:
-    """Return APPLIED, CODING, HIREVUE, ONLINE, or None (not recruiting)."""
+    """Return APPLIED, CODING, HIREVUE, ONLINE, COMPLETED, or None (not recruiting)."""
     text = f"{email.sender}\n{email.subject}\n{email.body}".lower()
     if any(sign in text for sign in REJECTION_SIGNS):
         return None  # Rejections are out of scope for the MVP.
+    if any(sign in text for sign in ACCOUNT_SIGNS):
+        return None
+    is_assessment = any(
+        sign in text for sign in HIREVUE_SIGNS + CODING_SIGNS + ONLINE_SIGNS
+    ) or "assessment" in text
+    if is_assessment and any(sign in text for sign in COMPLETED_SIGNS):
+        return COMPLETED
     if any(sign in text for sign in HIREVUE_SIGNS):
         return HIREVUE
     if any(sign in text for sign in CODING_SIGNS):
@@ -108,12 +142,42 @@ COMPANY_PATTERNS = [
     re.compile(rf"\b(?i:on behalf of) {_COMPANY}"),
     re.compile(rf"\b(?i:interest in|careers at|team at|joining) {_COMPANY}"),
 ]
+# Looser pattern, tried last: "Complete the Airbnb coding assessment",
+# "your Airbnb Software Engineering Intern application". The match can run
+# into job words, so the name is cut at the first one.
+LOOSE_COMPANY_PATTERNS = [
+    re.compile(
+        rf"\b(?i:the|your) {_COMPANY} "
+        r"(?i:general |technical |online |coding |software |data )*"
+        r"(?i:coding|assessment|hirevue|technical|online|interview|application|test|challenge)"
+    ),
+]
+# Words that describe a job or a test, not a company. A company name is cut
+# at the first of these ("Airbnb Software Engineering Intern" -> "Airbnb"),
+# and a name that starts with one is rejected ("Data" is not a company).
+GENERIC_WORDS = {
+    "general", "coding", "technical", "online", "assessment", "assessments",
+    "hirevue", "interview", "application", "applications", "software",
+    "engineering", "engineer", "data", "science", "analyst", "analytics",
+    "intern", "internship", "summer", "fall", "spring", "winter", "test",
+    "challenge", "program", "position", "role", "team", "next", "step",
+    "final", "reminder", "action", "required", "quick", "update", "your",
+    "machine", "learning", "product", "design", "research", "quantitative",
+}
 _ROLE_END = re.compile(r"\b(?:Intern|Internship|Co-op)$")
 
 
-def _clean_company(name: str) -> str | None:
+def _clean_company(name: str, cut_job_words: bool = False) -> str | None:
     name = name.strip(" .,:;!-")
-    name = re.sub(r"\s+(?:of|&)$", "", name)
+    words = name.split()
+    if cut_job_words:
+        if not words or words[0].lower() in GENERIC_WORDS:
+            return None
+        for i, word in enumerate(words[1:], start=1):
+            if word.lower() in GENERIC_WORDS:
+                words = words[:i]
+                break
+    name = re.sub(r"\s+(?:of|&)$", "", " ".join(words))
     if not name or _ROLE_END.search(name):
         return None
     if name.lower() in PLATFORM_NAMES:
@@ -132,6 +196,11 @@ def find_company(email: Email) -> str | None:
     for pattern in COMPANY_PATTERNS:
         for match in pattern.finditer(text):
             company = _clean_company(match.group("company"))
+            if company:
+                return company
+    for pattern in LOOSE_COMPANY_PATTERNS:
+        for match in pattern.finditer(text):
+            company = _clean_company(match.group("company"), cut_job_words=True)
             if company:
                 return company
 
@@ -172,6 +241,7 @@ VAGUE_ROLE_WORDS = {
 
 def _clean_role(role: str, company: str | None) -> str | None:
     role = re.sub(r"\(.*?\)", "", role)          # drop "(Req #123)"
+    role = re.sub(r"\b(?:[A-Z]{1,3}-?)?\d{4,}\b", "", role)  # drop "R-2630029"
     role = re.split(r"\s+[-|–]\s+|,|;", role)[0]  # drop text after a dash
     words = role.strip(" .:").split()
     while words and words[0].lower().strip(":") in ROLE_LEADING_JUNK:

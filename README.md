@@ -123,8 +123,8 @@ Copy `.env.example` to `.env` and edit if needed. `.env` is never committed.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `GOOGLE_CLIENT_SECRETS` | `credentials/client_secret.json` | Path to your Google OAuth client file |
-| `SCAN_DAYS` | `30` | How many days back **Scan inbox** looks |
-| `MAX_MESSAGES` | `100` | Most emails read per scan |
+| `SCAN_DAYS` | `120` | How many days back **Scan inbox** looks (up to 365) |
+| `MAX_MESSAGES` | `300` | Most emails read per scan (up to 500). A full scan can take up to a minute. |
 | `PORT` | `5000` | Port the web page runs on |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in the container) | Address the server listens on |
 | `FLASK_SECRET_KEY` | random each start | Signs the browser session |

@@ -3,7 +3,7 @@ from datetime import date, datetime
 from inbox_tracker.classify import classify
 from inbox_tracker.demo_source import load_demo_emails
 from inbox_tracker.merge import merge, normalize
-from inbox_tracker.models import APPLIED, CODING, HIREVUE, NEEDS_REVIEW, Email, Event
+from inbox_tracker.models import APPLIED, CODING, COMPLETED, HIREVUE, NEEDS_REVIEW, Email, Event
 
 
 def event(kind, company, role, day, deadline=None):
@@ -86,3 +86,36 @@ def test_demo_table_matches_expected():
         ("Cobalt Labs", "Machine Learning Intern", "Applied", None, 1),
         ("Harborview Health", "Data Analyst Intern", "Applied", None, 1),
     ]
+
+
+def test_reminders_without_company_group_under_known_company():
+    """Several reminder emails for one company become one row, not many."""
+    def email(i, subject, body=""):
+        return Email(id=f"r{i}", sender="CodeSignal <x@codesignal.example.com>",
+                     subject=subject, date=datetime(2026, 11, 10 + i), body=body)
+
+    emails = [
+        Email(id="a", sender="Northwind <jobs@northwind.example.com>",
+              subject="Thank you for applying", date=datetime(2026, 11, 1),
+              body="Thank you for applying to Northwind for the Software Engineering Intern role."),
+        email(1, "Next Step: Complete the Northwind General Coding Assessment on CodeSignal"),
+        email(2, "[Reminder] Action Required: Complete the Northwind coding assessment"),
+        email(3, "Final Reminder: Your Northwind coding assessment expires soon!"),
+        email(4, "Reset password link", "Reset your password here."),
+        email(5, "Assessment completed: General Coding Assessment",
+              "You have completed the Northwind General Coding Assessment."),
+    ]
+    rows = merge([e for e in map(classify, emails) if e])
+    assert len(rows) == 2
+    review, applied = rows
+    assert review.company == "Northwind" and review.status == NEEDS_REVIEW
+    assert len(review.emails) == 4  # 3 invites + the completion email; reset is ignored
+    assert applied.role == "Software Engineering Intern" and applied.status == "Applied"
+
+
+def test_completion_email_with_role_updates_the_row():
+    rows = merge([
+        event(CODING, "Acme", "Data Intern", 10),
+        event(COMPLETED, "Acme", "Data Intern", 20),
+    ])
+    assert rows[0].status == "Assessment completed"

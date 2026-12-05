@@ -48,8 +48,8 @@ class Settings:
 def get_settings() -> Settings:
     return Settings(
         client_secrets=os.environ.get("GOOGLE_CLIENT_SECRETS") or "credentials/client_secret.json",
-        scan_days=_int_setting("SCAN_DAYS", 30, 1, 365),
-        max_messages=_int_setting("MAX_MESSAGES", 100, 1, 500),
+        scan_days=_int_setting("SCAN_DAYS", 120, 1, 365),
+        max_messages=_int_setting("MAX_MESSAGES", 300, 1, 500),
         host=os.environ.get("HOST") or "127.0.0.1",
         port=_int_setting("PORT", 5000, 1, 65535),
         secret_key=os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32),

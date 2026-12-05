@@ -4,6 +4,7 @@ Pure functions only: no network, Flask, or Google imports.
 """
 
 import re
+from dataclasses import replace
 from datetime import datetime, timezone
 
 from .models import APPLIED, INVITE_NAMES, NEEDS_REVIEW, STATUS_LABELS, Event, Row
@@ -35,8 +36,28 @@ def _sort_time(event: Event) -> datetime:
     return sent
 
 
+def fill_known_companies(events: list[Event]) -> list[Event]:
+    """If an email names no company we could parse, but its text contains a
+    company that another email established, use that name. The email still
+    has to say it; nothing is guessed."""
+    known = sorted({e.company for e in events if e.company}, key=len, reverse=True)
+    filled = []
+    for event in events:
+        if not event.company:
+            text = f"{event.email.subject}\n{event.email.body}"
+            for name in known:
+                if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
+                    role = event.role
+                    if role and role.lower().startswith(name.lower() + " "):
+                        role = role[len(name) + 1:]
+                    event = replace(event, company=name, role=role)
+                    break
+        filled.append(event)
+    return filled
+
+
 def merge(events: list[Event]) -> list[Row]:
-    events = sorted(events, key=_sort_time)  # oldest first, so later ones win
+    events = sorted(fill_known_companies(events), key=_sort_time)  # oldest first
 
     rows: dict[tuple, Row] = {}
     known_roles: dict[str, set[str]] = {}  # company key -> role names

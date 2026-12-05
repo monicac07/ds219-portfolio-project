@@ -36,7 +36,8 @@ where the emails come from.
 | Coding assessment | HackerRank, CodeSignal, Codility, CoderPad; "coding challenge", "technical assessment" |
 | HireVue | HireVue sender or "HireVue" plus "interview" or "assessment" |
 | Other online assessment | "online assessment", "OA", aptitude or personality test platforms |
-| Not recruiting | Anything else. It is ignored and not shown. |
+| Assessment completed | The email says the assessment was finished: "Assessment completed", "Thank you for completing" |
+| Not recruiting | Anything else, including platform account emails (password resets, sign-in codes). It is ignored and not shown. |
 
 ### Table columns
 
@@ -45,7 +46,8 @@ where the emails come from.
 - **Role**: from phrases like "for the *Data Engineering Intern* position".
   Blank if not stated.
 - **Status**: one of `Applied`, `Coding Assessment requested`,
-  `HireVue requested`, `Online Assessment requested`, `Needs Review`.
+  `HireVue requested`, `Online Assessment requested`, `Assessment completed`,
+  `Needs Review`.
 - **Deadline**: only if the email states one. An exact date ("by December 12")
   is shown as is. A window ("within 5 days") is computed from the email's date
   and marked *(from email date)*. No deadline is ever guessed.
@@ -64,8 +66,12 @@ where the emails come from.
    its own `Needs Review` row. The app does not guess which application it
    belongs to, even if the company has only one known role. The row notes the
    possible matches.
-4. "Requested" statuses never become "completed". The app has no way to know
-   that from an invite.
+4. An invite only ever means "requested". A row shows `Assessment completed`
+   only when an email says the assessment was finished.
+5. If an email names no company the rules can parse, but its text contains a
+   company that another email established (for example a reminder that says
+   "the Northwind coding assessment"), it is grouped under that company. All
+   reminders for one company land in one row instead of one row each.
 
 ### Errors it handles without crashing
 
@@ -78,7 +84,7 @@ where the emails come from.
   ("3 emails could not be read"). An email with no `Date` header uses the time
   Gmail received it.
 - Bad settings (`SCAN_DAYS=abc`) → warning and the default value.
-- Zero recruiting emails found → "No recruiting emails in the last 30 days."
+- Zero recruiting emails found → "No recruiting emails in the last 120 days."
 
 ## Not in the MVP
 
