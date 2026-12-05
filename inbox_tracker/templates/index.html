@@ -4,102 +4,212 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Internship Inbox Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
   <style>
-    :root { --ink: #1d2430; --muted: #5b6575; --line: #dfe3ea; --accent: #2457c5; --warn: #9a5b00; --warn-bg: #fff6e5; --err-bg: #fdecec; }
+    :root {
+      --page: #e9eee9;      /* pale sage */
+      --paper: #ffffff;
+      --ink: #1c2b25;       /* pine-black */
+      --soft: #5c6b64;
+      --rule: #d3dbd5;
+      --pine: #2f5d50;      /* actions, current stage */
+      --pine-tint: #e3ede8;
+      --plum: #8a2f5f;      /* things that need you */
+      --plum-tint: #f6e9f0;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f7f8fa; }
-    main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { margin: 0 0 4px; font-size: 26px; }
-    .sub { margin: 0 0 24px; color: var(--muted); }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 16px/1.5 "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 1060px; margin: 0 auto; padding: 48px 24px 72px; }
+
+    /* Header */
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 32px; margin-bottom: 28px; }
+    h1 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; }
+    .summary { margin: 8px 0 0; color: var(--soft); max-width: 60ch; }
+    .summary strong { color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .actions form { margin: 0; }
-    button, .button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
-    button.secondary, .button.secondary { background: #fff; color: var(--accent); }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    .connected { color: #1b7a3d; font-weight: 600; }
-    .flash { padding: 10px 14px; border-radius: 6px; margin: 0 0 10px; background: #e9f0ff; }
-    .flash.error { background: var(--err-bg); }
-    .source { color: var(--muted); margin: 18px 0 8px; font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { background: #eef1f5; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
-    tr.review td { background: var(--warn-bg); }
-    .status-review { color: var(--warn); font-weight: 600; }
-    .note, .derived { display: block; color: var(--muted); font-size: 13px; }
-    .unclear { color: var(--muted); font-style: italic; }
-    details summary { cursor: pointer; color: var(--accent); }
-    details ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-    .empty { padding: 28px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
-    footer { margin-top: 24px; color: var(--muted); font-size: 13px; }
+    .btn {
+      font: inherit; font-weight: 700; font-size: 15px;
+      padding: 9px 16px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block;
+      border: 2px solid var(--pine); background: var(--pine); color: #fff;
+    }
+    .btn.quiet { background: transparent; color: var(--pine); }
+    .btn:hover { background: #244a40; border-color: #244a40; color: #fff; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; background: transparent; color: var(--pine); }
+    .btn:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+    .linked { font-size: 14px; color: var(--pine); padding-right: 4px; }
+    .linked::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pine); margin-right: 6px; vertical-align: 1px; }
+
+    /* Messages */
+    .flash { margin: 0 0 10px; padding: 10px 14px; border-left: 4px solid var(--pine); background: var(--paper); }
+    .flash.error { border-left-color: var(--plum); }
+
+    /* Table */
+    .sheet { background: var(--paper); border-radius: 6px; overflow: hidden; margin-top: 20px; }
+    .source { margin: 0; padding: 14px 20px; color: var(--soft); font-size: 14px; border-bottom: 1px solid var(--rule); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 14px 20px; vertical-align: top; }
+    thead th { font-size: 14px; font-weight: 700; color: var(--soft); border-bottom: 2px solid var(--ink); }
+    tbody td { border-bottom: 1px solid var(--rule); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .group th { padding: 18px 20px 8px; font-size: 15px; color: var(--ink); border-bottom: 1px solid var(--rule); }
+    .group.review th { color: var(--plum); background: var(--plum-tint); border-bottom-color: #ead3df; }
+    .group .hint { font-weight: 400; color: var(--soft); margin-left: 8px; }
+    tbody.review td { background: var(--plum-tint); border-bottom-color: #ead3df; }
+
+    .company { font-weight: 700; }
+    .unclear { color: var(--soft); font-style: italic; font-weight: 400; }
+    .note { display: block; margin-top: 4px; font-size: 14px; color: var(--plum); max-width: 46ch; }
+
+    /* Stage track: Applied -> Assessment requested */
+    .track { display: flex; align-items: center; gap: 0; margin-bottom: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--rule); background: var(--paper); }
+    .dot.on { border-color: var(--pine); background: var(--pine); }
+    .bar { width: 36px; height: 2px; background: var(--rule); }
+    .bar.on { background: var(--pine); }
+    .stage { font-weight: 700; }
+    .stage.review { color: var(--plum); }
+
+    .deadline { white-space: nowrap; }
+    .left { display: block; font-size: 14px; color: var(--soft); }
+    .left.soon { color: var(--plum); font-weight: 700; }
+    .derived { display: block; font-size: 13px; color: var(--soft); }
+    .none { color: var(--rule); }
+
+    details summary { cursor: pointer; color: var(--pine); font-size: 14px; white-space: nowrap; }
+    details ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+    details li { margin-bottom: 4px; }
+    details a { color: var(--pine); }
+    .when { color: var(--soft); white-space: nowrap; }
+
+    .empty { margin-top: 20px; padding: 40px 24px; background: var(--paper); border-radius: 6px; }
+    .empty h2 { margin: 0 0 6px; font-size: 20px; }
+    .empty p { margin: 0; color: var(--soft); max-width: 60ch; }
+
+    @media (max-width: 760px) {
+      main { padding: 28px 14px 48px; }
+      h1 { font-size: 28px; }
+      thead { display: none; }
+      table, tbody, tr, td, th { display: block; width: 100%; }
+      tbody tr { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+      tbody td { border: 0; padding: 4px 16px; }
+      .group th { padding: 14px 16px 8px; }
+    }
   </style>
 </head>
 <body>
 <main>
-  <h1>Internship Inbox Tracker</h1>
-  <p class="sub">Applications, coding assessments, and HireVue invites from your email, one row per role.</p>
-
-  <div class="actions">
-    <form method="post" action="{{ url_for('demo') }}"><button class="secondary">Try demo</button></form>
-    {% if connected %}
-      <form method="post" action="{{ url_for('scan') }}"><button>Scan inbox</button></form>
-      <span class="connected">Gmail connected (read-only)</span>
-      <form method="post" action="{{ url_for('disconnect') }}"><button class="secondary">Disconnect</button></form>
-    {% else %}
-      <a class="button" href="{{ url_for('connect') }}">Connect Gmail</a>
-      <form method="post" action="{{ url_for('scan') }}"><button disabled title="Connect Gmail first">Scan inbox</button></form>
-    {% endif %}
-  </div>
+  <header>
+    <div>
+      <h1>Internship Inbox Tracker</h1>
+      {% if rows %}
+        <p class="summary">
+          <strong>{{ tracked_rows | length }} application{{ 's' if tracked_rows | length != 1 }}</strong> found
+          {%- if review_rows %}, and <strong>{{ review_rows | length }} email{{ 's' if review_rows | length != 1 }} to check</strong>{% endif %}.
+        </p>
+      {% else %}
+        <p class="summary">Find your application confirmations, coding assessments, and HireVue invites in one list.</p>
+      {% endif %}
+    </div>
+    <div class="actions">
+      <form method="post" action="{{ url_for('demo') }}"><button class="btn quiet">Try demo</button></form>
+      {% if connected %}
+        <span class="linked">Gmail connected, read-only</span>
+        <form method="post" action="{{ url_for('scan') }}"><button class="btn">Scan inbox</button></form>
+        <form method="post" action="{{ url_for('disconnect') }}"><button class="btn quiet">Disconnect</button></form>
+      {% else %}
+        <a class="btn" href="{{ url_for('connect') }}">Connect Gmail</a>
+        <form method="post" action="{{ url_for('scan') }}"><button class="btn quiet" disabled title="Connect Gmail first">Scan inbox</button></form>
+      {% endif %}
+    </div>
+  </header>
 
   {% for category, message in get_flashed_messages(with_categories=true) %}
-    <p class="flash {{ category }}">{{ message }}</p>
+    <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
   {% endfor %}
 
+  {% macro row_html(row) %}
+    <tr>
+      <td class="company">{% if row.company.startswith('(') %}<span class="unclear">{{ row.company }}</span>{% else %}{{ row.company }}{% endif %}</td>
+      <td>{% if row.role.startswith('(') %}<span class="unclear">{{ row.role }}</span>{% else %}{{ row.role }}{% endif %}</td>
+      <td>
+        {% if row.needs_review %}
+          <span class="stage review">{{ row.status }}</span>
+        {% else %}
+          {% set later = row.status != 'Applied' %}
+          <div class="track" aria-hidden="true">
+            <span class="dot on"></span><span class="bar {{ 'on' if later }}"></span><span class="dot {{ 'on' if later }}"></span>
+          </div>
+          <span class="stage">{{ row.status }}</span>
+        {% endif %}
+        {% if row.note %}<span class="note">{{ row.note }}</span>{% endif %}
+      </td>
+      <td class="deadline">
+        {% if row.deadline %}
+          {{ row.deadline | nice_date }}
+          {% set left = row.deadline | days_left %}
+          <span class="left {{ 'soon' if (row.deadline - today).days <= 3 }}">{{ left }}</span>
+          {% if row.deadline_from_email_date %}<span class="derived">(from email date)</span>{% endif %}
+        {% else %}
+          <span class="none" aria-label="No deadline stated">—</span>
+        {% endif %}
+      </td>
+      <td>
+        <details>
+          <summary>{{ row.emails | length }} email{{ 's' if row.emails | length != 1 }}</summary>
+          <ul>
+          {% for email in row.emails %}
+            <li>
+              {% if email.link %}<a href="{{ email.link }}" target="_blank" rel="noopener">{{ email.subject or '(no subject)' }}</a>{% else %}{{ email.subject or '(no subject)' }}{% endif %}
+              {% if email.date %}<span class="when">({{ email.date.date() | nice_date }})</span>{% endif %}
+            </li>
+          {% endfor %}
+          </ul>
+        </details>
+      </td>
+    </tr>
+  {% endmacro %}
+
   {% if rows %}
-    <p class="source">Source: {{ source }}</p>
-    <table>
-      <thead>
-        <tr><th>Company</th><th>Role</th><th>Status</th><th>Deadline</th><th>Source emails</th></tr>
-      </thead>
-      <tbody>
-      {% for row in rows %}
-        <tr class="{{ 'review' if row.needs_review }}">
-          <td>{% if row.company.startswith('(') %}<span class="unclear">{{ row.company }}</span>{% else %}{{ row.company }}{% endif %}</td>
-          <td>{% if row.role.startswith('(') %}<span class="unclear">{{ row.role }}</span>{% else %}{{ row.role }}{% endif %}</td>
-          <td>
-            <span class="{{ 'status-review' if row.needs_review }}">{{ row.status }}</span>
-            {% if row.note %}<span class="note">{{ row.note }}</span>{% endif %}
-          </td>
-          <td>
-            {% if row.deadline %}
-              {{ row.deadline | nice_date }}
-              {% if row.deadline_from_email_date %}<span class="derived">(from email date)</span>{% endif %}
-            {% else %}—{% endif %}
-          </td>
-          <td>
-            <details>
-              <summary>{{ row.emails | length }} email{{ 's' if row.emails | length != 1 }}</summary>
-              <ul>
-              {% for email in row.emails %}
-                <li>
-                  {% if email.link %}<a href="{{ email.link }}" target="_blank" rel="noopener">{{ email.subject or '(no subject)' }}</a>{% else %}{{ email.subject or '(no subject)' }}{% endif %}
-                  {% if email.date %}· {{ email.date.date() | nice_date }}{% endif %}
-                </li>
-              {% endfor %}
-              </ul>
-            </details>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+    <section class="sheet">
+      <p class="source">Source: {{ source }}</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Deadline</th><th scope="col">Emails</th></tr>
+        </thead>
+        {% if review_rows %}
+          <tbody>
+            <tr class="group review"><th colspan="5" scope="colgroup">Check these first<span class="hint">The email didn't say which application it's for.</span></th></tr>
+          </tbody>
+          <tbody class="review">
+            {% for row in review_rows %}{{ row_html(row) }}{% endfor %}
+          </tbody>
+        {% endif %}
+        {% if tracked_rows %}
+          <tbody>
+            <tr class="group"><th colspan="5" scope="colgroup">Applications<span class="hint">Soonest deadline first.</span></th></tr>
+          </tbody>
+          <tbody>
+            {% for row in tracked_rows %}{{ row_html(row) }}{% endfor %}
+          </tbody>
+        {% endif %}
+      </table>
+    </section>
   {% elif not source %}
-    <p class="empty">Click <strong>Try demo</strong> to see sample results, or connect Gmail and scan your inbox.</p>
+    <section class="empty">
+      <h2>Nothing scanned yet</h2>
+      <p>Click Try demo to see sample results from made-up emails, or connect Gmail and scan your inbox.</p>
+    </section>
   {% endif %}
 
-  <footer>
-    "Requested" means an invite arrived; check whether you completed it.
-    Deadlines appear only when an email states one.
-  </footer>
 </main>
 </body>
 </html>

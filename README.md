@@ -31,7 +31,11 @@ Data Engineering Intern role. ... Please complete it by December 12, 2026.
 ```
 
 An earlier email confirmed the application for the same role, so both land in
-one row. Clicking **Try demo** shows this table (output):
+one row. Clicking **Try demo** shows this (output):
+
+![Demo results: one email to check, then six applications with their stage and deadline](docs/demo-screenshot.png)
+
+The same table as text ("days left" depends on today's date):
 
 | Company | Role | Status | Deadline | Source emails |
 | --- | --- | --- | --- | --- |
