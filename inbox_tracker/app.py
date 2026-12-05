@@ -19,6 +19,48 @@ SETUP_HELP = (
 )
 
 
+SCOPE_HELP = (
+    "Google didn't give the app permission to read your email. Click Connect Gmail "
+    "again and tick the box that lets it view your email messages."
+)
+
+
+def explain_gmail_error(status, reason, details, account=None):
+    """Turn a Gmail API error into (message, should_disconnect).
+
+    Uses only Google's error code and reason text, never email content."""
+    reason = (reason or "").strip()
+    codes = " ".join(
+        str(d.get("reason", "")) for d in (details or []) if isinstance(d, dict)
+    )
+    text = f"{reason} {codes}".lower()
+    who = account or "This Google account"
+
+    if any(s in text for s in ("accessnotconfigured", "service_disabled", "has not been used")):
+        return (
+            "The Gmail API is turned off in your Google Cloud project. Enable it "
+            "(APIs & Services, Gmail API, Enable), wait a few minutes, then scan again.",
+            False,
+        )
+    if any(s in text for s in ("insufficient", "scope")):
+        return SCOPE_HELP, True
+    if any(s in text for s in ("admin", "policy", "not allowed", "restricted", "domain")):
+        return (
+            f"{who} is managed by an organization, such as a school, that blocks this "
+            "app. Disconnect and connect a personal Gmail account instead.",
+            True,
+        )
+    if status in (401, 403):
+        detail = f": {reason}" if reason else ""
+        return (
+            f"Gmail refused access (error {status}{detail}). If this is a school or work "
+            "account, try a personal Gmail account. Otherwise click Connect Gmail again.",
+            True,
+        )
+    detail = f": {reason}" if reason else ""
+    return f"Gmail returned an error ({status}{detail}). Your previous table was kept.", False
+
+
 def build_rows(emails):
     """The single path both the demo and Gmail use."""
     events = [event for event in map(classify, emails) if event]
@@ -41,7 +83,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         if sid not in store:
             sid = secrets.token_hex(16)
             session["sid"] = sid
-            store[sid] = {"rows": [], "source": "", "creds": None}
+            store[sid] = {"rows": [], "source": "", "creds": None, "account": None}
         return store[sid]
 
     @app.template_filter("nice_date")
@@ -70,6 +112,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             rows=rows,
             source=st["source"],
             connected=st["creds"] is not None,
+            account=st.get("account"),
             today=date.today(),
             settings=settings,
         )
@@ -102,7 +145,15 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     @app.get("/oauth2callback")
     def oauth2callback():
-        if request.args.get("error"):
+        error = request.args.get("error")
+        if error == "admin_policy_enforced":
+            flash(
+                "Your organization, such as your school, blocks this app for that account. "
+                "Connect a personal Gmail account instead.",
+                "error",
+            )
+            return redirect(url_for("index"))
+        if error:
             flash("Gmail sign-in was cancelled. Nothing was connected.", "error")
             return redirect(url_for("index"))
         expected = session.pop("oauth_state", None)
@@ -122,8 +173,15 @@ def create_app(settings: Settings | None = None) -> Flask:
         except Exception as exc:  # oauthlib raises many error types
             flash(f"Google sign-in failed ({type(exc).__name__}). Try again.", "error")
             return redirect(url_for("index"))
-        state()["creds"] = flow.credentials
-        flash("Gmail connected (read-only). Click Scan inbox.")
+        creds = flow.credentials
+        granted = getattr(creds, "granted_scopes", None)
+        if granted is not None and gmail_source.SCOPES[0] not in granted:
+            flash(SCOPE_HELP, "error")
+            return redirect(url_for("index"))
+        st = state()
+        st["creds"], st["account"] = creds, _account_email(creds)
+        who = f" as {st['account']}" if st["account"] else ""
+        flash(f"Gmail connected{who} (read-only). Click Scan inbox.")
         return redirect(url_for("index"))
 
     @app.post("/scan")
@@ -154,13 +212,23 @@ def create_app(settings: Settings | None = None) -> Flask:
     @app.post("/disconnect")
     def disconnect():
         st = state()
-        st["creds"] = None
+        st["creds"], st["account"] = None, None
         if st["source"].startswith("Gmail"):
             st["rows"], st["source"] = [], ""
         flash("Gmail disconnected. Results from your inbox were cleared.")
         return redirect(url_for("index"))
 
     return app
+
+
+def _account_email(creds) -> str | None:
+    """The signed-in Gmail address, shown so you can tell which account is
+    connected. Kept in memory only."""
+    try:
+        service = gmail_source.build_service(creds)
+        return service.users().getProfile(userId="me").execute().get("emailAddress")
+    except Exception:
+        return None
 
 
 def _allow_http_on_localhost() -> None:
@@ -176,15 +244,15 @@ def _handle_scan_error(st: dict, exc: Exception) -> None:
     from googleapiclient.errors import HttpError
 
     if isinstance(exc, RefreshError):
-        st["creds"] = None
+        st["creds"], st["account"] = None, None
         flash("Your Google sign-in expired. Click Connect Gmail again.", "error")
     elif isinstance(exc, HttpError):
-        if exc.status_code in (401, 403):
-            st["creds"] = None
-        flash(
-            f"Gmail returned an error ({exc.status_code}). Your previous table was kept.",
-            "error",
+        message, disconnect = explain_gmail_error(
+            exc.status_code, exc.reason, exc.error_details, st.get("account")
         )
+        if disconnect:
+            st["creds"], st["account"] = None, None
+        flash(message, "error")
     elif isinstance(exc, (TransportError, OSError)):
         flash("Couldn't reach Gmail. Check your internet connection and try again.", "error")
     else:

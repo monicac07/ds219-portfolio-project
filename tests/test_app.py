@@ -108,3 +108,64 @@ def _set_creds(client, creds):
     with client.session_transaction() as sess:
         sid = sess["sid"]
     client.application.extensions["inbox_store"][sid]["creds"] = creds
+
+
+# --- Plain-language Gmail errors -----------------------------------------
+
+from inbox_tracker.app import SCOPE_HELP, explain_gmail_error  # noqa: E402
+
+
+def test_api_turned_off_keeps_connection():
+    message, disconnect = explain_gmail_error(
+        403, "Gmail API has not been used in project 123 before or it is disabled.",
+        [{"reason": "SERVICE_DISABLED"}],
+    )
+    assert "turned off" in message and disconnect is False
+
+
+def test_missing_permission_box():
+    message, disconnect = explain_gmail_error(
+        403, "Request had insufficient authentication scopes.",
+        [{"reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT"}],
+    )
+    assert message == SCOPE_HELP and disconnect is True
+
+
+def test_school_account_blocked_names_the_account():
+    message, disconnect = explain_gmail_error(
+        403, "Access blocked by your administrator's policy.", [], "student@school.example.edu"
+    )
+    assert "student@school.example.edu is managed by an organization" in message
+    assert disconnect is True
+
+
+def test_unknown_403_shows_googles_reason():
+    message, disconnect = explain_gmail_error(403, "Something new", [])
+    assert "error 403: Something new" in message and disconnect is True
+
+
+def test_admin_block_at_sign_in(client):
+    client.get("/oauth2callback?error=admin_policy_enforced")
+    assert "blocks this app" in page(client)
+
+
+def test_scan_403_shows_reason_on_page(client, monkeypatch):
+    import json
+
+    import httplib2
+    from googleapiclient.errors import HttpError
+
+    body = {"error": {"code": 403, "message": "Request had insufficient authentication scopes.",
+                      "errors": [{"reason": "insufficientPermissions"}]}}
+
+    def refused(*args):
+        raise HttpError(httplib2.Response({"status": 403}), json.dumps(body).encode())
+
+    monkeypatch.setattr(gmail_source, "build_service", lambda creds: object())
+    monkeypatch.setattr(gmail_source, "fetch_emails", refused)
+    client.get("/")
+    _set_creds(client, "fake-creds")
+    client.post("/scan")
+    html = page(client)
+    assert "tick the box" in html
+    assert "Connect Gmail" in html  # disconnected so you can reconnect
