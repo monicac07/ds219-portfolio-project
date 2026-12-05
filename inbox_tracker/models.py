@@ -8,6 +8,7 @@ APPLIED = "applied"
 CODING = "coding"
 HIREVUE = "hirevue"
 ONLINE = "online"
+COMPLETED = "completed"
 
 # Status labels shown in the table. Invites are "requested", never "completed".
 STATUS_LABELS = {
@@ -15,6 +16,7 @@ STATUS_LABELS = {
     CODING: "Coding Assessment requested",
     HIREVUE: "HireVue requested",
     ONLINE: "Online Assessment requested",
+    COMPLETED: "Assessment completed",
 }
 NEEDS_REVIEW = "Needs Review"
 
@@ -23,6 +25,7 @@ INVITE_NAMES = {
     CODING: "coding assessment invite",
     HIREVUE: "HireVue invite",
     ONLINE: "online assessment invite",
+    COMPLETED: "assessment completion email",
 }
 
 
