@@ -128,6 +128,7 @@ Copy `.env.example` to `.env` and edit if needed. `.env` is never committed.
 | `PORT` | `5000` | Port the web page runs on |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in the container) | Address the server listens on |
 | `FLASK_SECRET_KEY` | random each start | Signs the browser session |
+| `TRUST_PROXY` | off | Set to `1` when hosted behind an HTTPS proxy such as Render, so Gmail sign-in uses `https://` |
 
 If the client file is missing, the page still works in demo mode and
 **Connect Gmail** explains how to set it up instead of crashing. A setting that
@@ -154,6 +155,22 @@ Because the app is in Testing mode, Google only lets the listed test users sign
 in, and a sign-in lasts at most 7 days. The app asks for short-lived access
 only and keeps it in memory, so you reconnect after about an hour or after
 restarting the app.
+
+## Public demo
+
+The demo is hosted on Render's free plan at
+https://ds219-portfolio-project.onrender.com. It sleeps after 15 minutes
+without visitors, so the first load can take about a minute.
+
+Gmail sign-in there works only for Google accounts added as **test users** in
+the Google Cloud project. Hosting setup:
+
+- Render: Docker service with Dockerfile path `./Containerfile`, free plan.
+- Environment variables: `TRUST_PROXY=1` and
+  `GOOGLE_CLIENT_SECRETS=/etc/secrets/client_secret.json`.
+- Secret file `client_secret.json` uploaded in Render (never committed).
+- Google Cloud client redirect URI:
+  `https://ds219-portfolio-project.onrender.com/oauth2callback`.
 
 ## Privacy
 

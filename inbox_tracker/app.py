@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import gmail_source
 from .classify import classify
@@ -72,6 +73,11 @@ def create_app(settings: Settings | None = None) -> Flask:
     app = Flask(__name__)
     app.secret_key = settings.secret_key
     app.config["SETTINGS"] = settings
+    if settings.trust_proxy:
+        # Hosted behind an HTTPS proxy (for example Render): use the proxy's
+        # scheme and host so Google's redirect address is https://...
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+        app.config["SESSION_COOKIE_SECURE"] = True
 
     # Results and Google credentials live only in this process's memory,
     # keyed by a random id in the browser session. Nothing goes to disk.

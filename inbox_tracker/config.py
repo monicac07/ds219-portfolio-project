@@ -43,6 +43,7 @@ class Settings:
     host: str
     port: int
     secret_key: str
+    trust_proxy: bool = False
 
 
 def get_settings() -> Settings:
@@ -53,4 +54,5 @@ def get_settings() -> Settings:
         host=os.environ.get("HOST") or "127.0.0.1",
         port=_int_setting("PORT", 5000, 1, 65535),
         secret_key=os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32),
+        trust_proxy=os.environ.get("TRUST_PROXY", "").strip().lower() in ("1", "true", "yes"),
     )

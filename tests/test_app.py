@@ -169,3 +169,20 @@ def test_scan_403_shows_reason_on_page(client, monkeypatch):
     html = page(client)
     assert "tick the box" in html
     assert "Connect Gmail" in html  # disconnected so you can reconnect
+
+
+def test_behind_https_proxy_redirect_uses_https(tmp_path):
+    client_file = tmp_path / "client_secret.json"
+    client_file.write_text(
+        '{"web": {"client_id": "id.example", "client_secret": "not-real", '
+        '"auth_uri": "https://accounts.google.com/o/oauth2/auth", '
+        '"token_uri": "https://oauth2.googleapis.com/token"}}'
+    )
+    settings = Settings(str(client_file), 30, 10, "0.0.0.0", 5000, "test", trust_proxy=True)
+    app = create_app(settings)
+    response = app.test_client().get(
+        "/connect",
+        headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "tracker.example.com"},
+    )
+    assert response.status_code == 302
+    assert "redirect_uri=https%3A%2F%2Ftracker.example.com%2Foauth2callback" in response.location
